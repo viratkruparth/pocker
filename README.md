@@ -40,7 +40,7 @@ Deploy quickly via Render (recommended for simplicity):
 3. Use the default build command (Render detects Python). Set the start command to:
 
 ```bash
-uvicorn main:app --host 0.0.0.0 --port $PORT
+uvicorn main:app --host 0.0.0.0 --port 8000
 ```
 
 Render will build and run the app, and give you a public URL you can share.
