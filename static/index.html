@@ -21,32 +21,59 @@
   <main class="container">
     <section class="left">
       <div class="home-panel" id="homePanel">
-        <h1>Play Poker with Friends</h1>
-        <p class="lead">Create a private table, invite friends, chat and play live.</p>
+        <h1>Play Texas Hold’em</h1>
+        <p class="lead">Create a private table, invite friends, and play live poker rounds.</p>
         <div class="join-box">
           <input id="username" placeholder="Your handle" />
           <input id="room" placeholder="Room code" />
+          <input id="buyIn" placeholder="Buy-in chips (e.g. 1000)" type="number" min="2" step="1" />
           <button id="create" class="btn neon">Create Room</button>
           <button id="join" class="btn">Join Room</button>
-        </div>
-        <div class="quick-actions">
-          <button id="browseLobbies" class="btn">Browse Public Tables</button>
-          <button id="howTo" class="btn">How to Play</button>
         </div>
       </div>
 
       <div id="lobby" class="lobby" style="display:none;">
+        <div class="table-panel">
+          <div class="table-header">
+            <div class="table-status">Pot: <span id="potValue">0</span></div>
+            <div class="table-status">Current Bet: <span id="currentBet">0</span></div>
+          </div>
+          <div class="community" id="communityCards">
+            <div class="table-card empty"></div>
+            <div class="table-card empty"></div>
+            <div class="table-card empty"></div>
+            <div class="table-card empty"></div>
+            <div class="table-card empty"></div>
+          </div>
+          <div class="hole-area">
+            <div class="hole-tile" id="holeCards"></div>
+          </div>
+        </div>
+
         <div class="controls">
           <button id="invite" class="btn">Copy Invite</button>
           <button id="ready" class="btn">Ready</button>
-          <button id="start" class="btn neon" disabled>Start</button>
+          <button id="start" class="btn neon" disabled>Start Game</button>
+        </div>
+
+        <div class="bet-amount-panel">
+          <input id="betAmount" placeholder="Amount" type="number" min="2" step="1" />
+          <div id="betPresets" class="bet-presets"></div>
         </div>
         <div class="actions">
           <button id="bet" class="btn action">Bet</button>
           <button id="raise" class="btn action neon">Raise</button>
+          <button id="call" class="btn action">Call</button>
           <button id="check" class="btn action">Check</button>
           <button id="fold" class="btn action">Fold</button>
         </div>
+
+        <div class="player-summary">
+          <div class="player-summary-card">Your Chips: <span id="myChips">0</span></div>
+          <div class="player-summary-card">Your Bet: <span id="myBet">0</span></div>
+          <div class="player-summary-card" id="actionStatus">Waiting to start.</div>
+        </div>
+
         <div id="players" class="players"></div>
       </div>
     </section>
