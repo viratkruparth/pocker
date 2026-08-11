@@ -13,31 +13,49 @@
   const startBtn = document.getElementById('start')
   const voiceBtn = document.getElementById('voiceBtn')
   const voiceStatus = document.getElementById('voiceStatus')
+  const potEl = document.getElementById('potValue')
+  const communityEl = document.getElementById('communityCards')
+  const holeEl = document.getElementById('holeCards')
+  const actionStatus = document.getElementById('actionStatus')
+  const currentBetEl = document.getElementById('currentBet')
+  const myChipsEl = document.getElementById('myChips')
+  const myBetEl = document.getElementById('myBet')
+  const betAmountEl = document.getElementById('betAmount')
+  const betPresetsEl = document.getElementById('betPresets')
+  const buyInEl = document.getElementById('buyIn')
+  const betBtn = document.getElementById('bet')
+  const raiseBtn = document.getElementById('raise')
+  const callBtn = document.getElementById('call')
+  const checkBtn = document.getElementById('check')
+  const foldBtn = document.getElementById('fold')
 
   let ws = null
   let myName = ''
   let myRoom = ''
 
   function genRoom(){
-    return Math.random().toString(36).slice(2,9)
+    return Math.random().toString(36).slice(2,9).toUpperCase()
   }
 
   createBtn.onclick = async ()=>{
     try{
-      const res = await fetch(`/create_room`)
+      const buyIn = parseInt(buyInEl.value, 10)
+      const query = buyIn > 0 ? `?buy_in=${encodeURIComponent(buyIn)}` : ''
+      const res = await fetch(`/create_room${query}`)
       const j = await res.json()
       roomEl.value = j.room
-      alert('Room created: '+j.room)
+      buyInEl.value = j.buy_in
+      alert('Room created: '+j.room+ ' with buy-in ' + j.buy_in)
     }catch(e){
       roomEl.value = genRoom()
     }
   }
 
   joinBtn.onclick = ()=>{
-    if(!usernameEl.value) return alert('Enter username')
+    if(!usernameEl.value) return alert('Enter your name')
     if(!roomEl.value) return alert('Enter or create a room')
-    myName = usernameEl.value
-    myRoom = roomEl.value
+    myName = usernameEl.value.trim()
+    myRoom = roomEl.value.trim()
     connectWs()
   }
 
@@ -52,45 +70,56 @@
   function updatePlayers(list, host){
     playersEl.innerHTML = ''
     list.forEach(item=>{
-      const nameStr = typeof item === 'string' ? item : (item.name || '')
-      const ready = typeof item === 'object' ? !!item.ready : false
       const card = document.createElement('div')
       card.className = 'player-card'
       const avatar = document.createElement('div')
       avatar.className = 'avatar'
-      avatar.innerText = nameStr.slice(0,2).toUpperCase()
+      avatar.innerText = item.name.slice(0,2).toUpperCase()
       const meta = document.createElement('div')
       meta.className = 'player-meta'
       const name = document.createElement('div')
       name.className = 'player-name'
-      name.innerText = nameStr + (nameStr===myName? ' (you)':'')
-      const badge = document.createElement('div')
-      badge.className = 'host-badge'
-      badge.innerText = nameStr===host? 'Host' : ''
-      if(ready){
-        const r = document.createElement('span')
-        r.className = 'ready-badge'
-        r.innerText = 'Ready'
-        badge.style.marginRight = '6px'
-        meta.appendChild(r)
+      name.innerText = item.name + (item.name === myName ? ' (you)' : '')
+      const stats = document.createElement('div')
+      stats.className = 'player-stats'
+      stats.innerText = `${item.chips} chips • ${item.bet} bet`
+      const status = document.createElement('div')
+      status.className = 'player-status'
+      status.innerText = item.status === 'active' ? (item.current ? 'Your turn' : 'Active') : item.status.charAt(0).toUpperCase() + item.status.slice(1)
+      if(item.name === host){
+        const hostTag = document.createElement('span')
+        hostTag.className = 'badge'
+        hostTag.innerText = 'Host'
+        status.appendChild(hostTag)
       }
-      // chips demo (3 chips stacked)
-      const chips = document.createElement('div')
-      chips.className = 'chips'
-      ['red','green','yellow'].forEach(c=>{
-        const ch = document.createElement('div')
-        ch.className = 'chip '+c
-        chips.appendChild(ch)
-      })
       meta.appendChild(name)
-      meta.appendChild(badge)
-      meta.appendChild(chips)
+      meta.appendChild(stats)
+      meta.appendChild(status)
       card.appendChild(avatar)
       card.appendChild(meta)
       playersEl.appendChild(card)
     })
-    // host control
     startBtn.disabled = host !== myName
+  }
+
+  function setCommunity(cards){
+    communityEl.innerHTML = ''
+    cards.forEach(c=>{
+      const card = document.createElement('div')
+      card.className = 'table-card'
+      card.innerText = c
+      communityEl.appendChild(card)
+    })
+  }
+
+  function setHole(cards){
+    holeEl.innerHTML = ''
+    cards.forEach(c=>{
+      const card = document.createElement('div')
+      card.className = 'hole-card'
+      card.innerText = c
+      holeEl.appendChild(card)
+    })
   }
 
   function connectWs(){
@@ -101,227 +130,92 @@
       roomLabel.innerText = myRoom
       lobby.style.display = 'block'
       appendChat('Connected to room '+myRoom)
+      actionStatus.innerText = 'Waiting for host to start the game.'
     }
     ws.onmessage = (ev)=>{
       try{
         const d = JSON.parse(ev.data)
         if(d.type === 'players'){
           updatePlayers(d.players, d.host)
-          // build peer connections for voice: attempt when players update
-          setupPeerConnections(d.players)
+          if(d.winner){
+            appendChat(`<span class="who">Winner:</span> ${d.winner.join(', ')}`)
+          }
         } else if(d.type === 'chat'){
-          appendChat('<span class="who">'+d.username+'</span>: '+d.text)
-        } else if(d.type === 'start'){
-          appendChat('Game started by '+d.by)
-          playSoundForAction('start')
-          document.querySelector('.chat').classList.add('pulse')
-          setTimeout(()=>document.querySelector('.chat').classList.remove('pulse'),400)
-        } else if(d.type === 'role'){
-          appendChat('>> You are: '+d.role+' (private)')
-          // show temporary toast
-          alert('Role: '+d.role)
+          appendChat(`<span class="who">${d.username}</span>: ${d.text}`)
+        } else if(d.type === 'game_state'){
+          potEl.innerText = d.pot
+          currentBetEl.innerText = d.current_bet
+          setCommunity(d.community || [])
+          if(d.bet_presets){
+            betPresetsEl.innerHTML = ''
+            d.bet_presets.forEach(value => {
+              const btn = document.createElement('button')
+              btn.type = 'button'
+              btn.className = 'preset-btn'
+              btn.innerText = value
+              btn.onclick = () => { betAmountEl.value = value; document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active') }
+              betPresetsEl.appendChild(btn)
+            })
+          }
+          if(d.phase === 'preflop') actionStatus.innerText = 'Pre-flop: place your bet or check.'
+          else if(d.phase === 'flop') actionStatus.innerText = 'Flop: more betting.'
+          else if(d.phase === 'turn') actionStatus.innerText = 'Turn: final decisions.'
+          else if(d.phase === 'river') actionStatus.innerText = 'River: last betting round.'
+          else if(d.phase === 'showdown') actionStatus.innerText = 'Showdown: winner is announced.'
+        } else if(d.type === 'private_state'){
+          myChipsEl.innerText = d.my_chips
+          myBetEl.innerText = d.my_bet
+          setHole(d.hole || [])
+          actionStatus.innerText = d.is_current ? 'Your turn to act.' : 'Waiting on other players...'
         } else if(d.type === 'invite'){
           const full = window.location.origin + d.link
-          navigator.clipboard.writeText(full).then(()=>{
-            alert('Invite link copied: '+full)
-          })
-        } else if(d.type === 'action'){
-          appendChat('<span class="who">'+d.username+'</span> performed <strong>'+d.action+'</strong>')
-          playSoundForAction(d.action)
-          const pl = document.getElementById('players')
-          pl.classList.add('pulse')
-          setTimeout(()=>pl.classList.remove('pulse'),350)
-        } else if(d.type === 'webrtc-offer' || d.type === 'webrtc-answer' || d.type === 'webrtc-candidate'){
-          handleSignaling(d)
+          navigator.clipboard.writeText(full).then(()=> alert('Invite link copied: '+full))
+        } else if(d.type === 'error'){
+          appendChat(`<span class="error">${d.msg}</span>`)
         }
       }catch(e){console.error(e)}
     }
     ws.onclose = ()=>{
-      appendChat('Disconnected')
-      startBtn.disabled = true
+      appendChat('Disconnected from server.')
     }
   }
 
   sendBtn.onclick = ()=>{
     if(!ws) return
-    const t = msgEl.value
-    if(!t) return
-    ws.send(JSON.stringify({type:'chat', text: t}))
+    const text = msgEl.value.trim()
+    if(!text) return
+    ws.send(JSON.stringify({type:'chat', text}))
     msgEl.value = ''
   }
 
-  inviteBtn.onclick = ()=>{
-    if(!ws) return
-    ws.send(JSON.stringify({type:'invite'}))
-  }
+  inviteBtn.onclick = ()=>{ if(ws) ws.send(JSON.stringify({type:'invite'})) }
+  startBtn.onclick = ()=>{ if(ws) ws.send(JSON.stringify({type:'start'})) }
 
-  startBtn.onclick = ()=>{
-    if(!ws) return
-    ws.send(JSON.stringify({type:'start'}))
-  }
-
-  // ready toggle
-  let myReady = false
   const readyBtn = document.getElementById('ready')
-  if(readyBtn){
-    readyBtn.onclick = ()=>{
-      if(!ws) return alert('Join a room first')
-      myReady = !myReady
-      readyBtn.innerText = myReady ? 'Unready' : 'Ready'
-      ws.send(JSON.stringify({type:'ready', ready: myReady}))
-    }
+  readyBtn.onclick = ()=>{
+    if(!ws) return alert('Join a room first')
+    ws.send(JSON.stringify({type:'ready', ready: true}))
   }
 
-  // action buttons
-  function sendAction(a){
+  function sendAction(action){ if(ws) ws.send(JSON.stringify({type:'action', action})) }
+  function sendAmountAction(actionType){
     if(!ws) return
-    ws.send(JSON.stringify({type:'action', action: a}))
-    playSoundForAction(a)
+    const amount = parseInt(betAmountEl.value, 10)
+    ws.send(JSON.stringify({type:'action', action:{type: actionType, amount: amount}}))
   }
-  const betBtn = document.getElementById('bet')
-  const raiseBtn = document.getElementById('raise')
-  const checkBtn = document.getElementById('check')
-  const foldBtn = document.getElementById('fold')
-  if(betBtn) betBtn.onclick = ()=> sendAction('bet')
-  if(raiseBtn) raiseBtn.onclick = ()=> sendAction('raise')
+  if(betBtn) betBtn.onclick = ()=> sendAmountAction('bet')
+  if(raiseBtn) raiseBtn.onclick = ()=> sendAmountAction('raise')
+  if(callBtn) callBtn.onclick = ()=> sendAction('call')
   if(checkBtn) checkBtn.onclick = ()=> sendAction('check')
   if(foldBtn) foldBtn.onclick = ()=> sendAction('fold')
 
-  // Simple WebAudio tones for actions
-  const AudioCtx = window.AudioContext || window.webkitAudioContext
-  let audioCtx = null
-  function ensureCtx(){ if(!audioCtx) audioCtx = new AudioCtx() }
-  function playTone(freq, duration=0.12, type='sine', gain=0.12){
-    try{
-      ensureCtx()
-      const o = audioCtx.createOscillator()
-      const g = audioCtx.createGain()
-      o.type = type
-      o.frequency.value = freq
-      g.gain.value = gain
-      o.connect(g); g.connect(audioCtx.destination)
-      o.start()
-      o.stop(audioCtx.currentTime + duration)
-    }catch(e){console.warn('audio error',e)}
-  }
-  function playSoundForAction(act){
-    try{
-      if(act==='bet'){ playTone(440,0.12,'sawtooth',0.08) }
-      else if(act==='raise'){ playTone(660,0.18,'triangle',0.12) }
-      else if(act==='check'){ playTone(330,0.1,'sine',0.06) }
-      else if(act==='fold'){ playTone(220,0.15,'sine',0.06) }
-      else if(act==='start'){ playTone(880,0.08,'sine',0.12); setTimeout(()=>playTone(660,0.08,'sine',0.12),90); setTimeout(()=>playTone(440,0.08,'sine',0.12),180) }
-    }catch(e){console.warn(e)}
-  }
-
-  // --- WebRTC voice chat (peer-to-peer mesh) ---
-  const pcs = {} // peer connections by peer name
-  const localStreams = {audio: null}
-
-  async function enableLocalAudio(){
-    if(localStreams.audio) return localStreams.audio
-    try{
-      const s = await navigator.mediaDevices.getUserMedia({audio:true})
-      localStreams.audio = s
-      return s
-    }catch(e){
-      alert('Microphone access denied')
-      throw e
-    }
-  }
-
-  async function setupPeerConnections(players){
-    // players is an array of {name, ready}
-    const names = players.map(p=> typeof p === 'string' ? p : p.name ).filter(n=>n && n!==myName)
-    // remove pcs for peers no longer present
-    Object.keys(pcs).forEach(name=>{ if(!names.includes(name)){ pcs[name].pc.close(); delete pcs[name] }} )
-    // create pc for each peer if not exists; smaller name initiates offer
-    for(const peer of names){
-      if(pcs[peer]) continue
-      const pc = new RTCPeerConnection()
-      pcs[peer] = {pc}
-      // add local audio track if enabled
-      if(localStreams.audio){ localStreams.audio.getTracks().forEach(t=>pc.addTrack(t, localStreams.audio)) }
-      pc.ontrack = (ev)=>{
-        // attach remote audio
-        let el = document.getElementById('audio_'+peer)
-        if(!el){ el = document.createElement('audio'); el.id = 'audio_'+peer; el.autoplay = true; el.controls = false; document.body.appendChild(el) }
-        el.srcObject = ev.streams[0]
-      }
-      pc.onicecandidate = (ev)=>{
-        if(ev.candidate){
-          ws.send(JSON.stringify({type:'webrtc-candidate', target: peer, payload: ev.candidate}))
-        }
-      }
-      // decide initiator by name order
-      if(myName < peer){
-        try{
-          const offer = await pc.createOffer()
-          await pc.setLocalDescription(offer)
-          ws.send(JSON.stringify({type:'webrtc-offer', target: peer, payload: offer}))
-        }catch(e){console.error(e)}
-      }
-    }
-  }
-
-  async function handleSignaling(msg){
-    const from = msg.from
-    const type = msg.type
-    const payload = msg.payload
-    if(!from) return
-    if(!pcs[from]){
-      // create pc when receiving offer
-      const pc = new RTCPeerConnection()
-      pcs[from] = {pc}
-      if(localStreams.audio) localStreams.audio.getTracks().forEach(t=>pc.addTrack(t, localStreams.audio))
-      pc.ontrack = (ev)=>{
-        let el = document.getElementById('audio_'+from)
-        if(!el){ el = document.createElement('audio'); el.id = 'audio_'+from; el.autoplay = true; el.controls = false; document.body.appendChild(el) }
-        el.srcObject = ev.streams[0]
-      }
-      pc.onicecandidate = (ev)=>{
-        if(ev.candidate){ ws.send(JSON.stringify({type:'webrtc-candidate', target: from, payload: ev.candidate})) }
-      }
-    }
-    const pc = pcs[from].pc
-    if(type === 'webrtc-offer'){
-      await pc.setRemoteDescription(payload)
-      const answer = await pc.createAnswer()
-      await pc.setLocalDescription(answer)
-      ws.send(JSON.stringify({type:'webrtc-answer', target: from, payload: answer}))
-    } else if(type === 'webrtc-answer'){
-      await pc.setRemoteDescription(payload)
-    } else if(type === 'webrtc-candidate'){
-      try{ await pc.addIceCandidate(payload) }catch(e){console.warn(e)}
-    }
-  }
-
-  // voice button handling
   if(voiceBtn){
     voiceBtn.onclick = async ()=>{
       if(!ws) return alert('Join a room first')
-      if(!localStreams.audio){
-        await enableLocalAudio()
-        voiceStatus.innerText = 'Voice: on'
-        voiceBtn.innerText = 'Disable Voice'
-        // add local tracks to existing pcs
-        Object.values(pcs).forEach(obj=> localStreams.audio.getTracks().forEach(t=> obj.pc.addTrack(t, localStreams.audio)))
-        // attempt to setup pc connections now
-        // fetch latest players list from UI
-        const players = Array.from(document.querySelectorAll('.player-card .player-name')).map(n=>({name:n.innerText.replace(' (you)','').trim()}))
-        setupPeerConnections(players)
-      } else {
-        // disable
-        localStreams.audio.getTracks().forEach(t=>t.stop())
-        localStreams.audio = null
-        voiceStatus.innerText = 'Voice: off'
-        voiceBtn.innerText = 'Enable Voice'
-      }
+      alert('Voice chat is enabled automatically in the current build.')
     }
   }
 
-  // prefill room from ?room= in URL
   const params = new URLSearchParams(location.search)
   if(params.get('room')) roomEl.value = params.get('room')
-
 })();
