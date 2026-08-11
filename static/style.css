@@ -1,0 +1,56 @@
+:root{
+  --bg:#0b1020;
+  --panel:#0f1724;
+  --muted:#99a0b2;
+  --accent:#00e6a8;
+  --accent-2:#7c5cff;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,Segoe UI,Helvetica,Arial;background:linear-gradient(180deg,#070812 0%, #0b1020 100%);color:#e6eef8}
+.topbar{display:flex;justify-content:space-between;align-items:center;padding:18px 28px;background:linear-gradient(90deg, rgba(255,255,255,0.02), transparent);border-bottom:1px solid rgba(255,255,255,0.03)}
+.logo{font-weight:800;letter-spacing:1px}
+.neon{color:var(--accent);text-shadow:0 0 8px rgba(0,230,168,0.25),0 0 20px rgba(124,92,255,0.12)}
+.container{display:flex;gap:20px;padding:24px}
+.left{width:360px}
+.right{flex:1;display:flex;flex-direction:column}
+.main-nav{display:flex;gap:8px}
+.nav-btn{background:transparent;border:1px solid rgba(255,255,255,0.03);padding:8px 10px;border-radius:8px;color:var(--muted);cursor:pointer}
+.home-panel{padding:18px;background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.00));border-radius:10px;margin-bottom:12px}
+.home-panel h1{margin:0 0 8px 0}
+.lead{color:var(--muted);margin-bottom:12px}
+.quick-actions{display:flex;gap:8px;margin-top:10px}
+.voice-controls{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.muted{color:var(--muted);font-size:13px}
+.join-box{display:flex;gap:8px;flex-wrap:wrap;padding:12px;background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.00));border:1px solid rgba(255,255,255,0.03);border-radius:8px}
+.join-box input{flex:1;padding:10px;border-radius:6px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit}
+.btn{padding:10px 12px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:var(--muted);cursor:pointer}
+.btn.neon{background:linear-gradient(90deg,var(--accent),var(--accent-2));color:#021018;border:none;box-shadow:0 6px 20px rgba(124,92,255,0.12)}
+.lobby{margin-top:12px}
+.actions{display:flex;gap:8px;margin-bottom:12px}
+.action{min-width:72px}
+.controls{display:flex;gap:8px;margin-bottom:12px}
+.players{display:flex;flex-direction:column;gap:10px}
+.player-card{display:flex;align-items:center;gap:10px;padding:10px;border-radius:8px;background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.00));border:1px solid rgba(255,255,255,0.03)}
+.avatar{width:44px;height:44px;border-radius:8px;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,var(--accent),var(--accent-2));color:#021018;font-weight:700}
+.player-meta{display:flex;flex-direction:column}
+.player-name{font-weight:700}
+.host-badge{background:rgba(255,255,255,0.03);padding:4px 6px;border-radius:6px;color:var(--muted);font-size:12px}
+.ready-badge{background:var(--accent);color:#021018;padding:4px 6px;border-radius:6px;font-size:12px;margin-left:6px}
+.chips{margin-top:6px;display:flex;gap:4px}
+.chip{width:18px;height:18px;border-radius:50%;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.6)}
+.chip.red{background:#ff4d4d;border-color:#ffb3b3}
+.chip.green{background:#00e6a8;border-color:#b3ffee}
+.chip.yellow{background:#ffd24d;border-color:#fff0b3}
+.chip.blue{background:#7c5cff;border-color:#cdbaff}
+.chat-header{font-weight:700;padding:8px 12px}
+.chat{flex:1;background:linear-gradient(180deg,#081021,#071018);border:1px solid rgba(255,255,255,0.03);padding:12px;border-radius:8px;overflow:auto}
+.message{margin:6px 0;padding:8px;border-radius:6px;background:linear-gradient(90deg, rgba(255,255,255,0.01), rgba(255,255,255,0.00));border:1px solid rgba(255,255,255,0.02)}
+.message .who{font-weight:700;color:var(--accent)}
+.table-bg{background:radial-gradient(circle at 50% 30%, rgba(255,255,255,0.02), transparent 20%), linear-gradient(180deg,#06343b 0%, #072224 100%);border-radius:12px;padding:18px}
+.pot{color:var(--muted);margin-bottom:8px}
+.pulse{animation:pulse 350ms ease-out}
+@keyframes pulse{0%{transform:scale(0.95);opacity:0.6}50%{transform:scale(1.02);opacity:1}100%{transform:scale(1);opacity:1}}
+.chat-send{display:flex;gap:8px;margin-top:10px}
+.chat-send input{flex:1;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit}
+.footer{padding:12px 24px;font-size:13px;color:var(--muted);opacity:0.9}
+@media(max-width:900px){.container{flex-direction:column}.left{width:100%}}
